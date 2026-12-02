@@ -128,10 +128,16 @@ app.get('/protected/dashboard', authenticateToken, (req, res) => {
   });
 });
 
-// Supabase access tokens are stateless JWTs. The client must discard its
-// tokens after this acknowledgement; this endpoint does not revoke the JWT.
-app.post('/auth/logout', authenticateToken, (req, res) => {
-  res.status(204).send();
+// Use the caller's verified JWT to end only the session that made this request.
+app.post('/auth/logout', authenticateToken, async (req, res) => {
+  const { error } = await supabase.auth.admin.signOut(req.accessToken, 'local');
+  if (error) {
+    if (error.status === 401 || error.status === 403) {
+      return res.status(401).json({ error: 'Invalid or expired token' });
+    }
+    return res.status(502).json({ error: 'Supabase could not end the session' });
+  }
+  return res.status(204).end();
 });
 
 // Existing A3 health and task API are preserved.

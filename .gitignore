@@ -22,3 +22,6 @@ tasks.db-wal
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Local verification output
+AUTH-LOGIN-Verified.zip*

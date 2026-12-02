@@ -1,6 +1,1 @@
-Add the redacted Swagger evidence images from the A4 project ZIP to this folder:
-- signup.png
-- login.png
-- protected-profile.png
-- logout.png
-Do not upload screenshots that show passwords, access tokens, refresh tokens, or secret keys.
+swagger-auth.png is a crop of an earlier W4 Swagger run showing the protected route rejecting an invalid token. Verify-Live.bat captures protected-profile.png from a successful live request.

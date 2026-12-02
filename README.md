@@ -14,7 +14,7 @@ A Node.js and Express REST API that combines Supabase email/password authenticat
 
 ## Requirements
 
-- Node.js 18+ and npm
+- Node.js 22+ and npm for running the tests locally
 - Docker Desktop with Docker Compose
 - A Supabase project
 
@@ -43,13 +43,7 @@ Never commit `.env`. The example file contains placeholders and is safe to publi
 
 ## Run the project
 
-Install dependencies:
-
-```powershell
-npm install
-```
-
-Build and start the API and database:
+From the project folder, build and start the API and database:
 
 ```powershell
 docker compose up --build
@@ -69,7 +63,7 @@ Useful URLs:
 |---|---|---|---|
 | POST | `/auth/signup` | Create a Supabase user | None |
 | POST | `/auth/login` | Verify credentials and return JWT tokens | None |
-| POST | `/auth/logout` | Acknowledge logout for the authenticated caller | Bearer token |
+| POST | `/auth/logout` | End the caller’s current Supabase session | Bearer token |
 | GET | `/protected/profile` | Return the verified user's profile | Bearer token |
 | GET | `/protected/dashboard` | Return protected dashboard data | Bearer token |
 | GET | `/public/info` | Return public welcome information | None |
@@ -87,18 +81,13 @@ Expected successful status codes: signup `201`, login `200`, protected profile `
 
 ### Logout behavior
 
-The logout route is protected and returns `204 No Content`. This acknowledges logout; the client must discard its access and refresh tokens. Supabase access tokens are stateless JWTs, so this endpoint does not instantly revoke an already-issued access token. The token can remain valid until expiry unless a server-side revocation strategy is added. This limitation is documented rather than claiming that the JWT has been revoked.
+The middleware verifies the bearer token. The logout handler passes that same token to Supabase with local scope and returns `204` once Supabase accepts the request. The client should discard both tokens. Logout revokes the session’s ability to refresh. An existing access token can remain valid until expiry.
 
-## Swagger test evidence
+## Swagger screenshot
 
-The local Swagger tests returned the expected responses. The redacted evidence images are included in the project ZIP under `screenshots/`:
+![Swagger UI showing the protected profile URL and its 401 response](screenshots/swagger-auth.png)
 
-- `signup.png` — POST `/auth/signup`, 201 Created
-- `login.png` — POST `/auth/login`, 200 OK
-- `protected-profile.png` — GET `/protected/profile`, 200 OK
-- `logout.png` — POST `/auth/logout`, 204 No Content
-
-For the repository copy, add the four PNG files from the ZIP's `screenshots/` folder to this repository's `screenshots/` folder.
+This crop from an earlier W4 Swagger run shows `401` for an invalid token. To check the successful path against your own project, follow the Swagger steps above. When capturing the `200` response, keep the curl Authorization header, account ID and email out of the screenshot.
 
 ## Existing PostgreSQL task API
 
@@ -114,35 +103,21 @@ For the repository copy, add the four PNG files from the ZIP's `screenshots/` fo
 
 ## Tests
 
-Run:
-
 ```powershell
+npm ci
 npm test
 ```
 
-The PostgreSQL CRUD integration test requires a disposable database configured through `TEST_DATABASE_URL`. Without that variable, Node's test runner reports the integration test as **skipped**. The authentication flow was manually tested in Swagger UI; the observed success codes are recorded above and in the screenshots.
+The auth tests exercise the Express routes with a local test double for the Supabase SDK. They check the caller’s token and logout scope, successful and failed responses, and whether protected routes reject invalid requests.
 
-## Security checklist
+The PostgreSQL CRUD test requires a disposable database in `TEST_DATABASE_URL`. It clears the tasks table in that database. Without this setting it is skipped.
 
-- [x] `.env` and other local environment files are excluded by `.gitignore`.
-- [x] `.env.example` contains placeholders only.
-- [x] The application uses the public Supabase anon/publishable key, not the service-role key.
-- [x] Protected routes verify bearer tokens with Supabase.
-- [x] Passwords and JWTs are excluded from the redacted screenshot copies in the ZIP.
-- [ ] Before production use, add server-side session revocation and stricter rate limiting.
+With the API running and email confirmation turned off for this practice project, run the live curl checks using a fresh test email you control. The script creates a test account, checks the signup, login, public and protected routes, and logs the account out. Tokens and passwords stay out of the output.
 
-## Project structure
-
-```text
-.
-├── index.js
-├── openapi.json
-├── package.json
-├── Dockerfile
-├── compose.yaml
-├── .env.example
-├── .gitignore
-├── screenshots/
-└── test/
-    └── api.test.js
+```powershell
+node scripts/check-live.js your-fresh-test-email@example.com
 ```
+
+## Capture the live Swagger result on Windows
+
+Put your practice project's `.env` beside `compose.yaml` and start Docker Desktop. Double-click `Verify-Live.bat` and enter a fresh test email you control. The verifier starts the stack, runs the curl flow, then uses Microsoft Edge to log in again through Swagger, authorize and execute the protected profile request. It saves `screenshots/protected-profile.png` only after receiving the expected verified identity and HTTP 200, and signs out. It masks sensitive values, updates the README, and builds `AUTH-LOGIN-Verified.zip` containing the successful screenshot. Python 3.10+, Node.js 22+, curl and Edge are required. On first run it installs Playwright into a temporary virtual environment.

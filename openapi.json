@@ -114,7 +114,7 @@
         "tags": [
           "Authentication"
         ],
-        "summary": "Acknowledge logout for authenticated caller",
+        "summary": "End the current Supabase session",
         "security": [
           {
             "bearerAuth": []
@@ -122,10 +122,13 @@
         ],
         "responses": {
           "204": {
-            "description": "Logout acknowledged; client must discard its tokens"
+            "description": "Session signed out; discard the access and refresh tokens"
           },
           "401": {
             "description": "Missing or invalid token"
+          },
+          "502": {
+            "description": "Supabase could not end the session"
           }
         }
       }
