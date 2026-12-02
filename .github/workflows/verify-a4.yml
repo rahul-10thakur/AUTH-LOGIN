@@ -1,0 +1,46 @@
+name: Verify A4 authentication
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/verify-a4.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: supabase/setup-cli@v2
+        with:
+          version: latest
+      - name: Start a disposable Supabase project
+        run: |
+          supabase init
+          supabase start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/supabase-start.log"
+          supabase status -o env > "$RUNNER_TEMP/supabase.env"
+      - name: Install project and browser dependencies
+        run: |
+          npm ci
+          python -m venv "$RUNNER_TEMP/verify-env"
+          "$RUNNER_TEMP/verify-env/bin/pip" install 'playwright>=1.50,<2'
+          "$RUNNER_TEMP/verify-env/bin/python" -m playwright install --with-deps msedge
+      - name: Run tests and capture the live Swagger response
+        run: |
+          source "$RUNNER_TEMP/supabase.env"
+          export SUPABASE_URL="$API_URL" SUPABASE_KEY="$ANON_KEY" DATABASE_URL="$DB_URL" TEST_DATABASE_URL="$DB_URL"
+          npm test
+          node index.js > "$RUNNER_TEMP/api.log" 2>&1 &
+          api_pid=$!
+          trap 'kill "$api_pid" 2>/dev/null || true' EXIT
+          curl --silent --fail --retry 20 --retry-connrefused --retry-delay 1 http://localhost:3000/health
+          echo "a4-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT@example.org" | "$RUNNER_TEMP/verify-env/bin/python" scripts/capture_live.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AUTH-LOGIN-live-verification
+          path: AUTH-LOGIN-Verified.zip
+          if-no-files-found: error
