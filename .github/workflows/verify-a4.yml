@@ -23,13 +23,15 @@ jobs:
           supabase init
           supabase start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/supabase-start.log"
           supabase status -o env > "$RUNNER_TEMP/supabase.env"
-      - name: Install project and browser dependencies
+      - name: Install project and verification dependencies
         run: |
           npm ci
           python -m venv "$RUNNER_TEMP/verify-env"
           "$RUNNER_TEMP/verify-env/bin/pip" install 'playwright>=1.50,<2'
-          "$RUNNER_TEMP/verify-env/bin/python" -m playwright install --with-deps msedge
+          google-chrome --version
       - name: Run tests and capture the live Swagger response
+        env:
+          A4_BROWSER_CHANNEL: chrome
         run: |
           source "$RUNNER_TEMP/supabase.env"
           export SUPABASE_URL="$API_URL" SUPABASE_KEY="$ANON_KEY" DATABASE_URL="$DB_URL" TEST_DATABASE_URL="$DB_URL"

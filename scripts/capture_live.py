@@ -1,5 +1,6 @@
 """Exercise the running local API through curl and Swagger, then capture a redacted profile."""
 import json
+import os
 import secrets
 import subprocess
 from zipfile import ZipFile, ZIP_DEFLATED
@@ -38,7 +39,7 @@ def main():
         cwd=ROOT, input=password, text=True, check=True,
     )
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(channel="msedge")
+        browser = playwright.chromium.launch(channel=os.environ.get("A4_BROWSER_CHANNEL", "msedge"))
         try:
             page = browser.new_page(viewport={"width": 1150, "height": 1000})
             page.goto(BASE + "/docs/")
@@ -49,7 +50,7 @@ def main():
             page.locator(".auth-wrapper button.authorize").click()
             dialog = page.locator(".dialog-ux")
             dialog.locator("input").fill(token)
-            dialog.get_by_role("button", name="Authorize", exact=True).click()
+            dialog.get_by_role("button", name="Apply credentials", exact=True).click()
             dialog.locator('button.btn-done').click()
             try:
                 profile = operation(page, "/protected/profile")
@@ -62,7 +63,7 @@ def main():
                     raise RuntimeError("Swagger did not render a successful response.")
                 # Keep status and URL visible. Hide the entire curl and response bodies.
                 screenshot = profile.screenshot(
-                    style=".curl-command, .request-snippets, .curl, pre "
+                    style=" .curl-command, .request-snippets, .curl, .live-responses-table pre "
                           "{ visibility: hidden !important; }",
                     mask=[profile.locator(".curl-command, .request-snippets, .curl"),
                           live.locator(".highlight-code, pre")],
