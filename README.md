@@ -85,9 +85,9 @@ The middleware verifies the bearer token. The logout handler passes that same to
 
 ## Swagger screenshot
 
-![Swagger UI showing the protected profile URL and its 401 response](screenshots/swagger-auth.png)
+A live Swagger request returned HTTP 200 for the signed-in test account. The bearer header and response body are masked.
 
-This crop from an earlier W4 Swagger run shows `401` for an invalid token. To check the successful path against your own project, follow the Swagger steps above. When capturing the `200` response, keep the curl Authorization header, account ID and email out of the screenshot.
+![Successful protected profile request](screenshots/protected-profile.png)
 
 ## Existing PostgreSQL task API
 
